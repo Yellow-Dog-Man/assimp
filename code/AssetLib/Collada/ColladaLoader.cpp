@@ -639,17 +639,20 @@ aiMesh *ColladaLoader::CreateMesh(const ColladaParser &pParser, const Mesh *pSrc
         std::copy(pSrcMesh->mBitangents.begin() + pStartVertex, pSrcMesh->mBitangents.begin() + pStartVertex + numVertices, dstMesh->mBitangents);
     }
 
-    // same for texture coords, as many as we have
-    for (size_t a = 0; a < AI_MAX_NUMBER_OF_TEXTURECOORDS; ++a) {
+    /// RESONITE COMPATIBILITY START ///
+    // Texture coordinate sets are packed into the first slots, as before #5636. Since #5636 a set keeps the slot of its Collada set number, so the usual set 1 leaves slot 0 empty; Resonite (through AssimpNet) reads slots 0 to count-1 and JoinIdenticalVertices stops at the first empty slot, which together lose or scramble the UVs of every textured Collada model.
+    for (size_t a = 0, packedSlot = 0; a < AI_MAX_NUMBER_OF_TEXTURECOORDS; ++a) {
         if (pSrcMesh->mTexCoords[a].size() >= pStartVertex + numVertices) {
-            dstMesh->mTextureCoords[a] = new aiVector3D[numVertices];
+            dstMesh->mTextureCoords[packedSlot] = new aiVector3D[numVertices];
             for (size_t b = 0; b < numVertices; ++b) {
-                dstMesh->mTextureCoords[a][b] = pSrcMesh->mTexCoords[a][pStartVertex + b];
+                dstMesh->mTextureCoords[packedSlot][b] = pSrcMesh->mTexCoords[a][pStartVertex + b];
             }
 
-            dstMesh->mNumUVComponents[a] = pSrcMesh->mNumUVComponents[a];
+            dstMesh->mNumUVComponents[packedSlot] = pSrcMesh->mNumUVComponents[a];
+            ++packedSlot;
         }
     }
+    /// RESONITE COMPATIBILITY END ///
 
     // same for vertex colors, as many as we have. again the same packing to avoid empty slots
     for (size_t a = 0, real = 0; a < AI_MAX_NUMBER_OF_COLOR_SETS; ++a) {

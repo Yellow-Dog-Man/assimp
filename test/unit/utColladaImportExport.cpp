@@ -685,3 +685,17 @@ TEST_F(utColladaZaeImportExport, import_rejects_out_of_bounds_accessor_suboffset
     EXPECT_EQ(nullptr, scene);
     EXPECT_NE(std::string::npos, std::string(importer.GetErrorString()).find("Not enough data for accessor"));
 }
+
+/// RESONITE COMPATIBILITY START ///
+// Resonite reads UV slots 0 to count-1, so the two texture coordinate sets of this model must arrive packed in slots 0 and 1 and leave slot 2 empty.
+TEST_F(utColladaImportExport, importPacksTextureCoordinateSetsIntoFirstSlots) {
+    Assimp::Importer importer;
+    const aiScene *scene = importer.ReadFile(ASSIMP_TEST_MODELS_DIR "/Collada/cube_with_2UVs.DAE", aiProcess_ValidateDataStructure);
+    ASSERT_NE(nullptr, scene);
+    ASSERT_GT(scene->mNumMeshes, 0u);
+    const aiMesh *mesh = scene->mMeshes[0];
+    EXPECT_NE(nullptr, mesh->mTextureCoords[0]);
+    EXPECT_NE(nullptr, mesh->mTextureCoords[1]);
+    EXPECT_EQ(nullptr, mesh->mTextureCoords[2]);
+}
+/// RESONITE COMPATIBILITY END ///
