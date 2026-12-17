@@ -353,6 +353,10 @@ TEST_F(utFBXImporterExporter, sceneMetadata) {
 TEST_F(utFBXImporterExporter, importCustomAxes) {
     // see https://github.com/assimp/assimp/issues/5494
     Assimp::Importer importer;
+    /// RESONITE COMPATIBILITY START ///
+    // The Resonite build ignores the file's axes by default, so the correction is asked for here.
+    importer.SetPropertyBool(AI_CONFIG_IMPORT_FBX_IGNORE_UP_DIRECTION, false);
+    /// RESONITE COMPATIBILITY END ///
     const aiScene *scene = importer.ReadFile(ASSIMP_TEST_MODELS_DIR "/FBX/embedded_ascii/box.FBX", aiProcess_ValidateDataStructure);
     EXPECT_NE(nullptr, scene);
 
@@ -707,3 +711,13 @@ TEST_F(utFBXImporterExporter, importMultiMaterialBlendShapeWithoutUvOrColourCopi
     const aiScene *scene = importer.ReadFileFromMemory(quad.data(), quad.size(), aiProcess_ValidateDataStructure, "fbx");
     expectBlendShapesWithoutUvOrColourCopies(scene, 2u);
 }
+
+/// RESONITE COMPATIBILITY START ///
+// Resonite sets no FBX properties, so a Z up file must keep the identity root it had with the assimp Resonite ships (Yellow-Dog-Man 3f77ecf2).
+TEST_F(utFBXImporterExporter, importIgnoresCustomAxesByDefault) {
+    Assimp::Importer importer;
+    const aiScene *scene = importer.ReadFile(ASSIMP_TEST_MODELS_DIR "/FBX/embedded_ascii/box.FBX", aiProcess_ValidateDataStructure);
+    ASSERT_NE(nullptr, scene);
+    EXPECT_TRUE(scene->mRootNode->mTransformation.IsIdentity());
+}
+/// RESONITE COMPATIBILITY END ///

@@ -684,7 +684,7 @@ enum aiComponent
  *
  * Set to true for Assimp 5.3.x and earlier behavior
  * Equivalent to AI_CONFIG_IMPORT_COLLADA_IGNORE_UP_DIRECTION
- * Property type: Bool. Default value: false.
+ * Property type: Bool. Default value: true in the Resonite build (RESONITE COMPATIBILITY in FBXImporter.cpp), false upstream.
  */
 #define AI_CONFIG_IMPORT_FBX_IGNORE_UP_DIRECTION \
     "AI_CONFIG_IMPORT_FBX_IGNORE_UP_DIRECTION"
