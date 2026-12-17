@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         #name: [ubuntu-latest-g++, macos-latest-clang++, windows-latest-cl.exe, windows-latest-clang.exe, windows-arm64-cl.exe, ubuntu-latest-clang++]
-        name: [ubuntu-latest-g++, macos-latest-clang++, windows-latest-cl.exe, windows-arm64-cl.exe, ubuntu-latest-clang++]
+        name: [ubuntu-latest-g++, macos-latest-clang++, windows-latest-cl.exe, windows-arm64-cl.exe, ubuntu-latest-clang++, ubuntu-22.04-arm]
         # For Windows msvc, for Linux and macOS let's use the clang compiler, use gcc for Linux.
         include:
           - name: windows-latest-cl.exe
@@ -46,6 +46,10 @@ jobs:
             os: ubuntu-latest
             cxx: g++
             cc: gcc
+          - name: ubuntu-22.04-arm
+            os: ubuntu-22.04-arm
+            cxx: clang++
+            cc: clang
 
     steps:
     - name: ccache
