@@ -198,3 +198,21 @@ TEST_F(utSTLImporterExporter, test_export_pointclouds) {
 }
 
 #endif
+
+// The binary header must count the triangles the file holds: points and lines are not written, so they are not counted.
+TEST_F(utSTLImporterExporter, binaryExportCountsOnlyWrittenTriangles) {
+    Assimp::Importer importer;
+    const aiScene *scene = importer.ReadFile(ASSIMP_TEST_MODELS_DIR "/OBJ/testmixed.obj", aiProcess_ValidateDataStructure);
+    ASSERT_NE(nullptr, scene);
+
+    Assimp::Exporter exporter;
+    const aiExportDataBlob *blob = exporter.ExportToBlob(scene, "stlb");
+    ASSERT_NE(nullptr, blob);
+    const size_t headerSize = 84;
+    const size_t triangleSize = 50;
+    ASSERT_GE(blob->size, headerSize);
+    uint32_t declaredTriangles = 0;
+    memcpy(&declaredTriangles, static_cast<const char *>(blob->data) + 80, sizeof(declaredTriangles));
+    EXPECT_GT(declaredTriangles, 0u);
+    EXPECT_EQ(blob->size, headerSize + declaredTriangles * triangleSize);
+}

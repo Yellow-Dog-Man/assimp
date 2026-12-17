@@ -112,10 +112,13 @@ STLExporter::STLExporter(const char* _filename, const aiScene* pScene, bool expo
         buf[0] = 'A'; buf[1] = 's'; buf[2] = 's'; buf[3] = 'i'; buf[4] = 'm'; buf[5] = 'p';
         buf[6] = 'S'; buf[7] = 'c'; buf[8] = 'e'; buf[9] = 'n'; buf[10] = 'e';
         mOutput.write(buf, 80);
+        // WriteMeshBinary skips points and lines, so only the faces it writes are counted.
         unsigned int meshnum = 0;
         for(unsigned int i = 0; i < pScene->mNumMeshes; ++i) {
             for (unsigned int j = 0; j < pScene->mMeshes[i]->mNumFaces; ++j) {
-                meshnum++;
+                if (pScene->mMeshes[i]->mFaces[j].mNumIndices >= 3) {
+                    meshnum++;
+                }
             }
         }
         AI_SWAP4(meshnum);
