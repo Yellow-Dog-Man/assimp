@@ -1327,13 +1327,14 @@ TEST_F(utglTF2ImportExport, importAnimationInterpolationIsPreserved) {
         aiAnimInterpolation interpolation;
         unsigned int numPositionKeys;
     };
-    // CUBICSPLINE stores in-tangent, value and out-tangent per keyframe, so two
-    // keyframes arrive as six keys.
+    /// RESONITE COMPATIBILITY START ///
+    // The Resonite build reads a CUBICSPLINE keyframe as one linear key holding its value, so two keyframes arrive as two keys.
     const std::array<Expectation, 3> expectations = { {
         { "/glTF2/animation_interpolation_step.gltf", aiAnimInterpolation_Step, 2 },
         { "/glTF2/animation_interpolation_linear.gltf", aiAnimInterpolation_Linear, 2 },
-        { "/glTF2/animation_interpolation_cubic.gltf", aiAnimInterpolation_Cubic_Spline, 6 },
+        { "/glTF2/animation_interpolation_cubic.gltf", aiAnimInterpolation_Linear, 2 },
     } };
+    /// RESONITE COMPATIBILITY END ///
 
     for (const Expectation &expected : expectations) {
         Assimp::Importer importer;
@@ -1403,3 +1404,19 @@ TEST_F(utglTF2ImportExport, importMalformedNodeScaleIsRejected) {
     EXPECT_FLOAT_EQ(1.0f, scaling.y);
     EXPECT_FLOAT_EQ(1.0f, scaling.z);
 }
+
+/// RESONITE COMPATIBILITY START ///
+// A CUBICSPLINE keyframe must arrive as its value alone: the test file moves Mover from (0,0,0) at 0 s to (1,0,0) at 1 s.
+TEST_F(utglTF2ImportExport, importCubicSplineKeysHoldTheirValues) {
+    Assimp::Importer importer;
+    const aiScene *scene = importer.ReadFile(ASSIMP_TEST_MODELS_DIR "/glTF2/animation_interpolation_cubic.gltf", 0);
+    ASSERT_NE(nullptr, scene);
+    ASSERT_EQ(1u, scene->mNumAnimations);
+    const aiNodeAnim *channel = scene->mAnimations[0]->mChannels[0];
+    ASSERT_EQ(2u, channel->mNumPositionKeys);
+    EXPECT_EQ(aiVector3D(0, 0, 0), channel->mPositionKeys[0].mValue);
+    EXPECT_EQ(aiVector3D(1, 0, 0), channel->mPositionKeys[1].mValue);
+    EXPECT_DOUBLE_EQ(0.0, channel->mPositionKeys[0].mTime);
+    EXPECT_DOUBLE_EQ(1000.0, channel->mPositionKeys[1].mTime);
+}
+/// RESONITE COMPATIBILITY END ///

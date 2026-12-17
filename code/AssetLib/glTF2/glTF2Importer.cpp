@@ -1483,19 +1483,17 @@ aiNodeAnim *CreateNodeAnim(glTF2::Asset &, Node &node, AnimationSamplers &sample
             const aiAnimInterpolation interpType = MapInterpolation(samplers.translation->interpolation);
             const unsigned int numLogicalKeys = static_cast<unsigned int>(samplers.translation->input->count);
 
+            /// RESONITE COMPATIBILITY START ///
+            // glTF CUBICSPLINE samplers give one key per keyframe holding its value, as in the assimp Resonite ships (Yellow-Dog-Man 3f77ecf2). Since #6543 each keyframe became three keys at one time (in-tangent, value, out-tangent); Resonite plays every key linearly, so the tangents were played as positions, rotations and scales.
             if (isCubic) {
-                // Store as triplets: in-tangent, value, out-tangent per logical key
-                anim->mNumPositionKeys = numLogicalKeys * 3;
+                anim->mNumPositionKeys = numLogicalKeys;
                 anim->mPositionKeys = new aiVectorKey[anim->mNumPositionKeys];
                 for (unsigned int i = 0; i < numLogicalKeys; ++i) {
-                    unsigned int srcBase = i * 3;
-                    unsigned int dstBase = i * 3;
-                    for (unsigned int t = 0; t < 3; ++t) {
-                        anim->mPositionKeys[dstBase + t].mTime = times[i] * kMillisecondsFromSeconds;
-                        anim->mPositionKeys[dstBase + t].mValue = values[srcBase + t];
-                        anim->mPositionKeys[dstBase + t].mInterpolation = interpType;
-                    }
+                    anim->mPositionKeys[i].mTime = times[i] * kMillisecondsFromSeconds;
+                    anim->mPositionKeys[i].mValue = values[i * 3 + 1];
+                    anim->mPositionKeys[i].mInterpolation = aiAnimInterpolation_Linear;
                 }
+            /// RESONITE COMPATIBILITY END ///
             } else {
                 anim->mNumPositionKeys = numLogicalKeys;
                 anim->mPositionKeys = new aiVectorKey[anim->mNumPositionKeys];
@@ -1547,21 +1545,21 @@ aiNodeAnim *CreateNodeAnim(glTF2::Asset &, Node &node, AnimationSamplers &sample
             const aiAnimInterpolation interpType = MapInterpolation(samplers.rotation->interpolation);
             const unsigned int numLogicalKeys = static_cast<unsigned int>(samplers.rotation->input->count);
 
+            /// RESONITE COMPATIBILITY START ///
+            // glTF CUBICSPLINE samplers give one key per keyframe holding its value, as in the assimp Resonite ships (Yellow-Dog-Man 3f77ecf2). Since #6543 each keyframe became three keys at one time (in-tangent, value, out-tangent); Resonite plays every key linearly, so the tangents were played as positions, rotations and scales.
             if (isCubic) {
-                anim->mNumRotationKeys = numLogicalKeys * 3;
+                anim->mNumRotationKeys = numLogicalKeys;
                 anim->mRotationKeys = new aiQuatKey[anim->mNumRotationKeys];
                 for (unsigned int i = 0; i < numLogicalKeys; ++i) {
-                    unsigned int srcBase = i * 3;
-                    unsigned int dstBase = i * 3;
-                    for (unsigned int t = 0; t < 3; ++t) {
-                        anim->mRotationKeys[dstBase + t].mTime = times[i] * kMillisecondsFromSeconds;
-                        anim->mRotationKeys[dstBase + t].mValue.x = values[srcBase + t].w;
-                        anim->mRotationKeys[dstBase + t].mValue.y = values[srcBase + t].x;
-                        anim->mRotationKeys[dstBase + t].mValue.z = values[srcBase + t].y;
-                        anim->mRotationKeys[dstBase + t].mValue.w = values[srcBase + t].z;
-                        anim->mRotationKeys[dstBase + t].mInterpolation = interpType;
-                    }
+                    const aiQuaternion &value = values[i * 3 + 1];
+                    anim->mRotationKeys[i].mTime = times[i] * kMillisecondsFromSeconds;
+                    anim->mRotationKeys[i].mValue.x = value.w;
+                    anim->mRotationKeys[i].mValue.y = value.x;
+                    anim->mRotationKeys[i].mValue.z = value.y;
+                    anim->mRotationKeys[i].mValue.w = value.z;
+                    anim->mRotationKeys[i].mInterpolation = aiAnimInterpolation_Linear;
                 }
+            /// RESONITE COMPATIBILITY END ///
             } else {
                 anim->mNumRotationKeys = numLogicalKeys;
                 anim->mRotationKeys = new aiQuatKey[anim->mNumRotationKeys];
@@ -1595,18 +1593,17 @@ aiNodeAnim *CreateNodeAnim(glTF2::Asset &, Node &node, AnimationSamplers &sample
             const aiAnimInterpolation interpType = MapInterpolation(samplers.scale->interpolation);
             const unsigned int numLogicalKeys = static_cast<unsigned int>(samplers.scale->input->count);
 
+            /// RESONITE COMPATIBILITY START ///
+            // glTF CUBICSPLINE samplers give one key per keyframe holding its value, as in the assimp Resonite ships (Yellow-Dog-Man 3f77ecf2). Since #6543 each keyframe became three keys at one time (in-tangent, value, out-tangent); Resonite plays every key linearly, so the tangents were played as positions, rotations and scales.
             if (isCubic) {
-                anim->mNumScalingKeys = numLogicalKeys * 3;
+                anim->mNumScalingKeys = numLogicalKeys;
                 anim->mScalingKeys = new aiVectorKey[anim->mNumScalingKeys];
                 for (unsigned int i = 0; i < numLogicalKeys; ++i) {
-                    unsigned int srcBase = i * 3;
-                    unsigned int dstBase = i * 3;
-                    for (unsigned int t = 0; t < 3; ++t) {
-                        anim->mScalingKeys[dstBase + t].mTime = times[i] * kMillisecondsFromSeconds;
-                        anim->mScalingKeys[dstBase + t].mValue = values[srcBase + t];
-                        anim->mScalingKeys[dstBase + t].mInterpolation = interpType;
-                    }
+                    anim->mScalingKeys[i].mTime = times[i] * kMillisecondsFromSeconds;
+                    anim->mScalingKeys[i].mValue = values[i * 3 + 1];
+                    anim->mScalingKeys[i].mInterpolation = aiAnimInterpolation_Linear;
                 }
+            /// RESONITE COMPATIBILITY END ///
             } else {
                 anim->mNumScalingKeys = numLogicalKeys;
                 anim->mScalingKeys = new aiVectorKey[anim->mNumScalingKeys];
