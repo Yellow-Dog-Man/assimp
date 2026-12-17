@@ -471,7 +471,8 @@ static aiVector3D CalculateVertexNormal(SIBMesh *mesh, uint32_t faceIdx, uint32_
 
     // Normalize it.
     const float len = vtxNormal.Length();
-    if (std::fpclassify(len) > FP_ZERO) {
+    // std::isnormal, not fpclassify(len) > FP_ZERO: the FP_* values are implementation defined, and MSVC's FP_NORMAL is negative, so that test skipped every normal on Windows.
+    if (std::isnormal(len)) {
         vtxNormal /= len;
     }
     

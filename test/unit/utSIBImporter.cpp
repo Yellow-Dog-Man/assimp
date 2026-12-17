@@ -43,6 +43,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "AssetLib/SIB/SIBImporter.h"
 
 #include <assimp/postprocess.h>
+#include <assimp/scene.h>
 #include <assimp/Importer.hpp>
 
 #include "AbstractImportExportBase.h"
@@ -140,3 +141,24 @@ TEST_F(utSIBImporter, faceWithZeroPointCount) {
 }
 
 #endif // !ASSIMP_BUILD_NO_SIB_IMPORTER
+
+// Every vertex normal is normalised; a check of the length against FP_ZERO's numeric value once skipped this on Windows, where FP_NORMAL is negative.
+TEST_F(utSIBImporter, importNormalsHaveUnitLength) {
+    Assimp::Importer importer;
+    const aiScene *scene = importer.ReadFile(ASSIMP_TEST_MODELS_DIR "/SIB/heffalump.sib", 0);
+    ASSERT_NE(nullptr, scene);
+    unsigned int checked = 0;
+    for (unsigned int m = 0; m < scene->mNumMeshes; ++m) {
+        const aiMesh *mesh = scene->mMeshes[m];
+        ASSERT_TRUE(mesh->HasNormals());
+        for (unsigned int v = 0; v < mesh->mNumVertices; ++v) {
+            const ai_real length = mesh->mNormals[v].Length();
+            if (length == 0) {
+                continue;
+            }
+            EXPECT_NEAR(1.0, length, 1e-4) << "mesh " << m << " vertex " << v;
+            ++checked;
+        }
+    }
+    EXPECT_GT(checked, 0u);
+}
