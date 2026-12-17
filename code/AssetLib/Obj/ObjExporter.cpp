@@ -129,10 +129,11 @@ ObjExporter::ObjExporter(const char* _filename, const aiScene* pScene, bool noMt
     mOutputMat.imbue(l);
     mOutputMat.precision(ASSIMP_AI_REAL_TEXT_PRECISION);
 
-    WriteGeometryFile(
-        noMtl,
-        props == nullptr ? true : props->GetPropertyBool("bJoinIdenticalVertices", true)
-    );
+    /// RESONITE COMPATIBILITY START ///
+    // Exporter::Export sets bJoinIdenticalVertices from aiProcess_JoinIdenticalVertices, which Resonite's ModelExporter does not pass. Until #5521 the obj exporter merged identical vertices regardless, and Resonite's obj exports depend on that, so the property is not read here.
+    (void)props;
+    WriteGeometryFile(noMtl, true);
+    /// RESONITE COMPATIBILITY END ///
     if ( !noMtl ) {
         WriteMaterialFile();
     }

@@ -582,3 +582,24 @@ TEST_F(utObjImportExport, scientific_notation_underflow_and_zero_mantissa) {
     EXPECT_FLOAT_EQ(0.0f, mesh->mVertices[4].x);
 #endif
 }
+
+/// RESONITE COMPATIBILITY START ///
+// Resonite exports obj without aiProcess_JoinIdenticalVertices and expects shared corners to stay welded, as before #5521. The model holds 64 boxes of 24 vertices each, 8 distinct corners per box.
+#if !defined(ASSIMP_BUILD_NO_EXPORT) && !defined(ASSIMP_BUILD_NO_COLLADA_IMPORTER)
+TEST_F(utObjImportExport, exportMergesIdenticalVerticesWithoutJoinStep) {
+    ::Assimp::Importer importer;
+    const aiScene *scene = importer.ReadFile(ASSIMP_TEST_MODELS_DIR "/Collada/anims_with_full_rotations_between_keys.DAE", 0);
+    ASSERT_NE(nullptr, scene);
+
+    ::Assimp::Exporter exporter;
+    const aiExportDataBlob *blob = exporter.ExportToBlob(scene, "obj", aiProcess_MakeLeftHanded | aiProcess_ValidateDataStructure | aiProcess_FlipWindingOrder);
+    ASSERT_NE(nullptr, blob);
+    const std::string text(static_cast<const char *>(blob->data), blob->size);
+    size_t positions = 0;
+    for (size_t at = text.find("\nv "); at != std::string::npos; at = text.find("\nv ", at + 1)) {
+        ++positions;
+    }
+    EXPECT_EQ(512u, positions);
+}
+#endif
+/// RESONITE COMPATIBILITY END ///
