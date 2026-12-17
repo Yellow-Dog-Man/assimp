@@ -1420,3 +1420,68 @@ TEST_F(utglTF2ImportExport, importCubicSplineKeysHoldTheirValues) {
     EXPECT_DOUBLE_EQ(1000.0, channel->mPositionKeys[1].mTime);
 }
 /// RESONITE COMPATIBILITY END ///
+
+namespace {
+
+// One triangle mesh and, before it, one mesh with vertices but no faces, each on its own node.
+aiScene *MakeSceneWithFacelessMeshFirst() {
+    aiScene *scene = new aiScene();
+    scene->mNumMaterials = 1;
+    scene->mMaterials = new aiMaterial *[1]{ new aiMaterial() };
+    scene->mNumMeshes = 2;
+    scene->mMeshes = new aiMesh *[2];
+    for (unsigned int m = 0; m < 2; ++m) {
+        aiMesh *mesh = new aiMesh();
+        mesh->mNumVertices = 3;
+        mesh->mVertices = new aiVector3D[3]{ aiVector3D(0, 0, 0), aiVector3D(1, 0, 0), aiVector3D(0, 1, 0) };
+        mesh->mPrimitiveTypes = aiPrimitiveType_TRIANGLE;
+        scene->mMeshes[m] = mesh;
+    }
+    aiMesh *triangle = scene->mMeshes[1];
+    triangle->mNumFaces = 1;
+    triangle->mFaces = new aiFace[1];
+    triangle->mFaces[0].mNumIndices = 3;
+    triangle->mFaces[0].mIndices = new unsigned int[3]{ 0, 1, 2 };
+
+    scene->mRootNode = new aiNode("root");
+    aiNode *children[2] = { new aiNode("faceless"), new aiNode("triangle") };
+    for (unsigned int c = 0; c < 2; ++c) {
+        children[c]->mParent = scene->mRootNode;
+        children[c]->mNumMeshes = 1;
+        children[c]->mMeshes = new unsigned int[1]{ c };
+    }
+    scene->mRootNode->addChildren(2, children);
+    return scene;
+}
+
+} // namespace
+
+// A mesh without faces is not exported, so a node holding the next mesh must still reference that mesh and not one past the end.
+TEST_F(utglTF2ImportExport, exportSkipsFacelessMeshAndKeepsNodeReferences) {
+    std::unique_ptr<aiScene> scene(MakeSceneWithFacelessMeshFirst());
+    Assimp::Exporter exporter;
+    const aiExportDataBlob *blob = exporter.ExportToBlob(scene.get(), "glb2");
+    ASSERT_NE(nullptr, blob) << exporter.GetErrorString();
+
+    Assimp::Importer importer;
+    const aiScene *readBack = importer.ReadFileFromMemory(blob->data, blob->size, aiProcess_ValidateDataStructure, "glb");
+    ASSERT_NE(nullptr, readBack) << importer.GetErrorString();
+    ASSERT_EQ(1u, readBack->mNumMeshes);
+    EXPECT_EQ(1u, readBack->mMeshes[0]->mNumFaces);
+    const aiNode *triangleNode = readBack->mRootNode->FindNode("triangle");
+    ASSERT_NE(nullptr, triangleNode);
+    ASSERT_EQ(1u, triangleNode->mNumMeshes);
+    EXPECT_EQ(0u, triangleNode->mMeshes[0]);
+}
+
+// A specular colour with one channel at the default 1 still differs from the default and must be written.
+TEST_F(utglTF2ImportExport, exportSpecularColorWithOneDefaultChannel) {
+    std::unique_ptr<aiScene> scene(MakeSceneWithFacelessMeshFirst());
+    const aiColor3D specular(1.0f, 0.5f, 0.25f);
+    scene->mMaterials[0]->AddProperty(&specular, 1, AI_MATKEY_COLOR_SPECULAR);
+    Assimp::Exporter exporter;
+    const aiExportDataBlob *blob = exporter.ExportToBlob(scene.get(), "gltf2");
+    ASSERT_NE(nullptr, blob) << exporter.GetErrorString();
+    const std::string json(static_cast<const char *>(blob->data), blob->size);
+    EXPECT_NE(std::string::npos, json.find("specularColorFactor")) << json;
+}

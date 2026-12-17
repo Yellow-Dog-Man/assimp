@@ -1535,6 +1535,20 @@ void glTF2Exporter::MergeMeshes() {
  * Export the root node of the node hierarchy.
  * Calls ExportNode for all children.
  */
+// ExportMeshes writes no mesh for an aiMesh without faces, so the glTF mesh index of an aiMesh is the number of exported meshes before it; -1 when it is not exported.
+static int ExportedMeshIndex(const aiScene *scene, unsigned int sceneMeshIndex) {
+    if (sceneMeshIndex >= scene->mNumMeshes || scene->mMeshes[sceneMeshIndex]->mNumFaces == 0) {
+        return -1;
+    }
+    int exportedIndex = 0;
+    for (unsigned int i = 0; i < sceneMeshIndex; ++i) {
+        if (scene->mMeshes[i]->mNumFaces > 0) {
+            ++exportedIndex;
+        }
+    }
+    return exportedIndex;
+}
+
 unsigned int glTF2Exporter::ExportNodeHierarchy(const aiNode *n) {
     Ref<Node> node = mAsset->nodes.Create(mAsset->FindUniqueID(n->mName.C_Str(), "node"));
 
@@ -1550,7 +1564,10 @@ unsigned int glTF2Exporter::ExportNodeHierarchy(const aiNode *n) {
     }
 
     for (unsigned int i = 0; i < n->mNumMeshes; ++i) {
-        node->meshes.emplace_back(mAsset->meshes.Get(n->mMeshes[i]));
+        const int exportedIndex = ExportedMeshIndex(mScene, n->mMeshes[i]);
+        if (exportedIndex >= 0) {
+            node->meshes.emplace_back(mAsset->meshes.Get(static_cast<unsigned int>(exportedIndex)));
+        }
     }
 
     for (unsigned int i = 0; i < n->mNumChildren; ++i) {
@@ -1603,7 +1620,10 @@ unsigned int glTF2Exporter::ExportNode(const aiNode *n, Ref<Node> &parent) {
     }
 
     for (unsigned int i = 0; i < n->mNumMeshes; ++i) {
-        node->meshes.emplace_back(mAsset->meshes.Get(n->mMeshes[i]));
+        const int exportedIndex = ExportedMeshIndex(mScene, n->mMeshes[i]);
+        if (exportedIndex >= 0) {
+            node->meshes.emplace_back(mAsset->meshes.Get(static_cast<unsigned int>(exportedIndex)));
+        }
     }
 
     for (unsigned int i = 0; i < n->mNumChildren; ++i) {
