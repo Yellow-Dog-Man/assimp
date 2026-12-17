@@ -284,3 +284,24 @@ EOF
     EXPECT_EQ(aiVector3D(0.f, 5.f, 0.f), mesh->mVertices[2]);
     EXPECT_EQ(aiVector3D(10.f, 5.f, 0.f), mesh->mVertices[3]);
 }
+
+// BYBLOCK (0) and BYLAYER (256) are not table entries, so a face with either keeps the loader's default colour, as a face without a colour number does, instead of reading entry 0 (black).
+TEST_F(utDXFImporterExporter, importByLayerAndByBlockColorsKeepDefault) {
+    const char *face = "  0\n3DFACE\n  8\n0\n 62\n%u\n 10\n0.0\n 20\n0.0\n 30\n0.0\n 11\n1.0\n 21\n0.0\n 31\n0.0\n 12\n1.0\n 22\n1.0\n 32\n0.0\n 13\n0.0\n 23\n1.0\n 33\n0.0\n";
+    for (const unsigned int colorNumber : { 0u, 256u }) {
+        char entity[512];
+        snprintf(entity, sizeof(entity), face, colorNumber);
+        const std::string dxf = std::string("  0\nSECTION\n  2\nENTITIES\n") + entity + "  0\nENDSEC\n  0\nEOF\n";
+        Assimp::Importer importer;
+        const aiScene *scene = importer.ReadFileFromMemory(dxf.c_str(), dxf.size(), aiProcess_ValidateDataStructure, "dxf");
+        ASSERT_NE(nullptr, scene) << "colour number " << colorNumber << ": " << importer.GetErrorString();
+        ASSERT_GT(scene->mNumMeshes, 0u);
+        const aiMesh *mesh = scene->mMeshes[0];
+        ASSERT_TRUE(mesh->HasVertexColors(0));
+        for (unsigned int v = 0; v < mesh->mNumVertices; ++v) {
+            EXPECT_FLOAT_EQ(0.6f, mesh->mColors[0][v].r) << "colour number " << colorNumber << " vertex " << v;
+            EXPECT_FLOAT_EQ(0.6f, mesh->mColors[0][v].g) << "colour number " << colorNumber << " vertex " << v;
+            EXPECT_FLOAT_EQ(0.6f, mesh->mColors[0][v].b) << "colour number " << colorNumber << " vertex " << v;
+        }
+    }
+}

@@ -331,6 +331,16 @@ static const aiColor4D g_aclrDxfIndexColors[256] = {
 };
 
 #define AI_DXF_NUM_INDEX_COLORS (sizeof(g_aclrDxfIndexColors)/sizeof(g_aclrDxfIndexColors[0]))
+
+// Colour number 0 is BYBLOCK and 256 is BYLAYER: they name no colour of their own, and the loader resolves neither blocks nor layers, so such an entity keeps the colour it had, as one without a colour number does.
+static void ApplyDxfColorIndex(unsigned int index, aiColor4D &clr) {
+    static const unsigned int kByBlock = 0;
+    static const unsigned int kByLayer = 256;
+    if (index == kByBlock || index == kByLayer) {
+        return;
+    }
+    clr = g_aclrDxfIndexColors[index % AI_DXF_NUM_INDEX_COLORS];
+}
 #define AI_DXF_ENTITIES_MAGIC_BLOCK "$ASSIMP_ENTITIES_MAGIC"
 
 static const int GroupCode_Name  = 2;
@@ -1005,7 +1015,7 @@ void DXFImporter::ParsePolyLineVertex(DXF::LineReader& reader, DXF::PolyLine& li
 
         // color
         case 62:
-            clr = g_aclrDxfIndexColors[reader.ValueAsUnsignedInt() % AI_DXF_NUM_INDEX_COLORS];
+            ApplyDxfColorIndex(reader.ValueAsUnsignedInt(), clr);
             break;
 
         default:
@@ -1147,7 +1157,7 @@ void DXFImporter::Parse3DFace(DXF::LineReader& reader, DXF::FileData& output) {
 
         // color
         case 62:
-            clr = g_aclrDxfIndexColors[reader.ValueAsUnsignedInt() % AI_DXF_NUM_INDEX_COLORS];
+            ApplyDxfColorIndex(reader.ValueAsUnsignedInt(), clr);
             break;
         };
 
@@ -1221,7 +1231,7 @@ void DXFImporter::ParsePoint(DXF::LineReader& reader, DXF::FileData& output) {
 
         // color
         case 62:
-            clr = g_aclrDxfIndexColors[reader.ValueAsUnsignedInt() % AI_DXF_NUM_INDEX_COLORS];
+            ApplyDxfColorIndex(reader.ValueAsUnsignedInt(), clr);
             break;
 
         default:
