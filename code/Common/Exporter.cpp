@@ -159,8 +159,11 @@ static void setupExporterArray(std::vector<Exporter::ExportFormatEntry> &exporte
 #endif
 
 #ifndef ASSIMP_BUILD_NO_OBJ_EXPORTER
-	exporters.emplace_back("obj", "Wavefront OBJ format", "obj", &ExportSceneObj);
-	exporters.emplace_back("objnomtl", "Wavefront OBJ format without material file", "obj", &ExportSceneObjNoMtl);
+	/// RESONITE COMPATIBILITY START ///
+	// A mesh without normals is exported with generated smooth normals, as in the assimp Resonite ships (Yellow-Dog-Man 3f77ecf2); #6031 removed the step. A mesh that has normals is not touched.
+	exporters.emplace_back("obj", "Wavefront OBJ format", "obj", &ExportSceneObj, aiProcess_GenSmoothNormals);
+	exporters.emplace_back("objnomtl", "Wavefront OBJ format without material file", "obj", &ExportSceneObjNoMtl, aiProcess_GenSmoothNormals);
+	/// RESONITE COMPATIBILITY END ///
 #endif
 
 #ifndef ASSIMP_BUILD_NO_STL_EXPORTER

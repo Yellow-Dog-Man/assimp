@@ -603,3 +603,18 @@ TEST_F(utObjImportExport, exportMergesIdenticalVerticesWithoutJoinStep) {
 }
 #endif
 /// RESONITE COMPATIBILITY END ///
+
+/// RESONITE COMPATIBILITY START ///
+// A mesh without normals leaves the obj exporter with generated normals, as it did in the assimp Resonite ships.
+TEST_F(utObjImportExport, exportGeneratesNormalsForMeshWithout) {
+    Assimp::Importer importer;
+    const aiScene *scene = importer.ReadFile(ASSIMP_TEST_MODELS_DIR "/OBJ/box.obj", 0);
+    ASSERT_NE(nullptr, scene);
+    ASSERT_FALSE(scene->mMeshes[0]->HasNormals());
+    Assimp::Exporter exporter;
+    const aiExportDataBlob *blob = exporter.ExportToBlob(scene, "obj");
+    ASSERT_NE(nullptr, blob);
+    const std::string text(static_cast<const char *>(blob->data), blob->size);
+    EXPECT_NE(std::string::npos, text.find("\nvn "));
+}
+/// RESONITE COMPATIBILITY END ///
