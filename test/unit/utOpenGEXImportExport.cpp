@@ -160,3 +160,13 @@ TEST_F(utOpenGEXImportExport, vertexAttributesAreNotCarriedToTheNextMesh) {
         }
     }
 }
+
+/// RESONITE COMPATIBILITY START ///
+// Resonite imports a file's lights, so the two lights of this scene must arrive.
+TEST_F(utOpenGEXImportExport, importLights) {
+    Assimp::Importer importer;
+    const aiScene *scene = importer.ReadFile(ASSIMP_TEST_MODELS_DIR "/OpenGEX/camera.ogex", 0);
+    ASSERT_NE(nullptr, scene);
+    EXPECT_EQ(2u, scene->mNumLights);
+}
+/// RESONITE COMPATIBILITY END ///
