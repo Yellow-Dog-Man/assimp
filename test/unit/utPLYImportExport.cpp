@@ -356,3 +356,29 @@ TEST_F(utPLYImportExport, uintVertexColorsAreNormalizedToUnitRange) {
     EXPECT_NEAR(0.5f, c.g, 1e-5f);
     EXPECT_NEAR(0.0f, c.b, 1e-5f);
 }
+
+// The header must describe the vertex data: texture coordinates and colours survive an export and a read back.
+TEST_F(utPLYImportExport, exportKeepsTextureCoordinatesAndColors) {
+    for (const char *source : { "/PLY/cube_uv.ply", "/PLY/float-color.ply" }) {
+        SCOPED_TRACE(source);
+        Assimp::Importer importer;
+        const aiScene *scene = importer.ReadFile(std::string(ASSIMP_TEST_MODELS_DIR) + source, aiProcess_ValidateDataStructure);
+        ASSERT_NE(nullptr, scene);
+        const aiMesh *original = scene->mMeshes[0];
+
+        Assimp::Exporter exporter;
+        const aiExportDataBlob *blob = exporter.ExportToBlob(scene, "ply");
+        ASSERT_NE(nullptr, blob);
+        Assimp::Importer reader;
+        const aiScene *readBack = reader.ReadFileFromMemory(blob->data, blob->size, aiProcess_ValidateDataStructure, "ply");
+        ASSERT_NE(nullptr, readBack) << reader.GetErrorString();
+        const aiMesh *mesh = readBack->mMeshes[0];
+
+        EXPECT_EQ(original->HasTextureCoords(0), mesh->HasTextureCoords(0));
+        EXPECT_EQ(original->HasVertexColors(0), mesh->HasVertexColors(0));
+        if (original->HasTextureCoords(0) && mesh->HasTextureCoords(0)) {
+            EXPECT_NEAR(original->mTextureCoords[0][0].x, mesh->mTextureCoords[0][0].x, 1e-5);
+            EXPECT_NEAR(original->mTextureCoords[0][0].y, mesh->mTextureCoords[0][0].y, 1e-5);
+        }
+    }
+}
