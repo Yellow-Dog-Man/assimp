@@ -226,3 +226,17 @@ private:
 TEST_F(utMDLImporter_HL1_ImportSettings, importSettings) {
     importSettings();
 }
+
+// The coordinate system transform is documented to default to true, so an import without the property must match one that sets it.
+TEST_F(utMDLImporter_HL1_ImportSettings, transformCoordSystemDefaultsToTrue) {
+    Assimp::Importer defaultImporter;
+    const aiScene *defaultScene = defaultImporter.ReadFile(MDL_HL1_FILE_MAN, aiProcess_ValidateDataStructure);
+    ASSERT_NE(nullptr, defaultScene);
+
+    Assimp::Importer explicitImporter;
+    explicitImporter.SetPropertyBool(AI_CONFIG_IMPORT_MDL_HL1_TRANSFORM_COORD_SYSTEM, true);
+    const aiScene *explicitScene = explicitImporter.ReadFile(MDL_HL1_FILE_MAN, aiProcess_ValidateDataStructure);
+    ASSERT_NE(nullptr, explicitScene);
+
+    EXPECT_EQ(explicitScene->mRootNode->mTransformation, defaultScene->mRootNode->mTransformation);
+}
